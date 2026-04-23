@@ -17,11 +17,11 @@ except ImportError as e:
     print(f"Error: Critical module import failure - {e}")
     sys.exit(1)
 
-def start_KhetSaathiAI() -> None:
+def start_khetsaathiai() -> None:
     """Initializes the CLI loop for real-time testing of agricultural queries."""
     
     print("-" * 50)
-    print("      KhetSaathiAI - INTEGRATED ADVISORY SYSTEM       ")
+    print("      KHETSAATHIAI - INTEGRATED ADVISORY SYSTEM       ")
     print("-" * 50)
     print("System Status: Online | Router: Multi-Modal (Text + Image)")
     print("Commands: 'exit' to quit | 'update:mandi' to retrain")
@@ -79,4 +79,4 @@ def start_KhetSaathiAI() -> None:
             print(f"System Exception: {str(e)}")
 
 if __name__ == "__main__":
-    start_KhetSaathiAI()
+    start_khetsaathiai()

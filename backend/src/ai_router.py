@@ -9,6 +9,7 @@ import requests
 from dotenv import load_dotenv
 from typing import Optional, Dict, Any, List
 
+# --- LOCAL MODULE IMPORTS ---
 from src.crop_recommendation.crop_recommendation import get_recommendation
 from src.crop_rotation.crop_rotation import get_rotation_recommendation
 from src.weather.weather_update import get_current_weather
@@ -41,84 +42,33 @@ Intents: [plant_disease_detection, crop_recommendation, mandi_price, crop_rotati
 
 STRICT RULES:
 1. ALWAYS convert 'commodity', 'state', and 'district' to English in the "data" JSON.
-2. ACCUMULATE: For both 'crop_recommendation' and 'crop_rotation', COMBINE soil values (N, P, K) and previous_crop from history with the current query.
-3. EXTRACT: Find all mentioned entities (city, commodity, state, district, crops, values). If three numbers are given (e.g., '20 20 40'), map them to n, p, and k in order.
-4. WEATHER: Use 'weather_alert' for weather queries. A 'city' must be a real town, village, or district name.
-5. RECOMMENDATION: Use 'crop_recommendation' if soil nutrients (N,P,K) are mentioned OR if the user asks for crop 'recommendation', 'advice', or 'what to plant' in a general sense. This allows the system to ask for missing soil data.
-6. ROTATION: Use 'crop_rotation' if the user mentions a 'previous crop', 'after', or 'rotation'.
-7. UNRELATED: If the query is off-topic (not about farming, mandi, or weather), use 'general_advice'.
-8. NO FLUFF: Only output facts and direct requests.
+2. ACCUMULATE: For crop recommendation, COMBINE soil values (N, P, K, pH, etc.) from history with the current query.
+3. EXTRACT: Find all mentioned entities from the query and history provided.
+4. INTENT: 'crop_recommendation' if soil data or 'recommendation' is mentioned.
+5. NO FLUFF: Only output facts and direct requests.
 """
 
 def process_query(user_query: str, history: List[Dict[str, str]] = None, image_path: Optional[str] = None, target_language: str = "English") -> str:
     try:
         history = history or []
         
-        if image_path:
-            technical_report = get_plant_health_report(image_path)
-            
-            # Farmer-Friendly Transformation Prompt
-            friendly_prompt = f"""
-            Task: Convert this diagnosis into a CLEAR, SPACED-OUT report.
-            Target Language: {target_language} (Strictly use ONLY this language)
-            Technical Data: {technical_report}
+        if image_path and not user_query:
+            return get_plant_health_report(image_path)
 
-            Guidelines:
-            - IF REJECTED OR CONTAINS 'Rejected': 
-               Provide ONLY this message translated into {target_language}: "No plant detected in the image. Please upload a valid crop image." 
-               (e.g., for Hindi: "छवि में कोई पौधा नहीं मिला। कृपया एक वैध फसल की तस्वीर अपलोड करें।")
-               DO NOT use icons, bullet points, or any structured format for rejection.
-            
-            - IF SUCCESS, use this EXACT format with line breaks (NO EMOJIS):
-               Crop: [Crop Name]
-               
-               Issue: [1 simple sentence]
-               
-               Solutions:
-               - Organic: [Suggest a real organic remedy if missing in data]
-               - Chemical: [Suggest a real medicine/spray if missing in data]
-               - Prevention: [Short tip]
-
-            - IMPORTANT: DO NOT use any emojis like 🌾, ⚠️, ✅, etc. Use plain text headings only.
-            - If translating to Hindi, use simple words like 'देसी उपाय' for Organic and 'दवाई या स्प्रे' for Chemical.
-            - Be very direct. No technical codes.
-            """
-            
-            friendly_advice = ask_groq(friendly_prompt, system_prompt="You are KhetSaathiAI Mitra, a wise and helpful agricultural expert for Indian farmers. Speak naturally.")
-            
-            # Precise Language Handling
-            def get_clean_lang(lang):
-                l = lang.split(' (')[0].strip().lower()
-                print(f"DEBUG: Raw Language from UI: '{lang}' -> Cleaned: '{l}'")
-                if l in ['hi', 'hindi']: return 'Hindi'
-                return l.capitalize()
-
-            clean_lang = get_clean_lang(target_language)
-            print(f"DEBUG: Final Target Language for AI: {clean_lang}")
-            
-            # If not English, force translation
-            if clean_lang != "English":
-                return ask_groq(f"Translate to {clean_lang}. ONLY output the {clean_lang} translation. Preserve all emojis and values: {friendly_advice}", f"You are a translator into {clean_lang}.")
-            return friendly_advice
-        else:
-            eng_query = ask_groq(user_query, "Translate to English. Preserve Indian geographic names, village names, and crop names as they are. Only the translation.") if user_query else ""
+        eng_query = ask_groq(user_query, "Translate to English. Only the translation.") if user_query else ""
 
         # Intent Detection with International Catch
         is_international = any(word in user_query.lower() for word in ['america', 'usa', 'london', 'england', 'uk', 'canada', 'foreign', 'pakistan', 'china'])
         
         hist_str = "\n".join([f"{m['role']}: {m['content']}" for m in history[-3:]])
-        
-        # Smart History Reset: Detect task completion by looking for emojis or key headers
-        last_ai_msg = history[-1]['content'] if history and history[-1]['role'] == 'assistant' else ""
-        report_indicators = ["🌾", "🌦️", "💰", "Recommended Crop", "Market Price", "Weather Update"]
-        is_final_report = any(indicator.lower() in last_ai_msg.lower() for indicator in report_indicators)
-        
         is_location_only = len(eng_query.split()) <= 3 and any(word in eng_query.lower() for word in ['madhya', 'rajasthan', 'gujarat', 'uttar', 'bihar', 'punjab', 'haryana', 'maharashtra', 'indore', 'ujjain', 'udaipur', 'jaipur'])
-        is_follow_up = any(word in eng_query.lower() for word in ['what about', 'how about', 'also', 'and', 'next', 'then', 'price of', 'weather of', 'bataye', 'batao', 'advice'])
+        
+        # Smart History Reset: Clear only if a final report was just given
+        is_final_report = any(header in hist_str for header in ["Recommended Crop", "Market Price", "Weather Update"])
         
         router_input = f"History:\n{hist_str}\nQuery: {eng_query}"
-        if is_final_report and not is_location_only and not is_follow_up:
-             router_input = f"History: (No previous agri-data provided. Start fresh)\nQuery: {eng_query}"
+        if is_final_report and not is_location_only:
+             router_input = f"History:\n(Cleared)\nQuery: {eng_query}"
 
         intent_raw = ask_groq(router_input, ROUTER_PROMPT, json_mode=True)
         
@@ -166,31 +116,20 @@ def process_query(user_query: str, history: List[Dict[str, str]] = None, image_p
                 w = get_current_weather(data['city'])
                 if isinstance(w, str): result = w
                 else:
-                    # Country Guard: If it resolved to a foreign location (like Marietta for SPSU)
-                    if w['country'].lower() != "india" and not is_international:
-                        result = "📍 Please provide a more specific City Name for weather updates."
-                    else:
-                        result = (
-                            f"🌦️ *{w['city']} Weather Update*\n"
-                            f"🌡️ Temperature: {int(w['temp_c'])}°C\n"
-                            f"☁️ Sky: {w['condition']}\n"
-                            f"💧 Humidity: {w['humidity']}%"
-                        )
+                    result = (
+                        f"🌦️ *{w['city']} Weather Update*\n"
+                        f"🌡️ Temperature: {w['temp_c']}°C\n"
+                        f"☁️ Condition: {w['condition']}\n"
+                        f"💧 Humidity: {w['humidity']}%"
+                    )
         else:
             result = ask_groq(eng_query, "You are a professional agricultural encyclopedia. Give a direct, clinical, and extremely concise answer. No greetings, no suggestions, no fluff.")
 
         # Language Cleanup
         clean_lang = target_language.split(' (')[0] # 'Hindi (हिन्दी)' -> 'Hindi'
 
-        # Final Translation Block
-        def get_clean_lang(lang):
-            l = lang.split(' (')[0].strip().lower()
-            if l in ['hi', 'hindi']: return 'Hindi'
-            return l.capitalize()
-
-        clean_lang = get_clean_lang(target_language)
-
-        if clean_lang == "English": return result
+        # STRICT TRANSLATION ONLY
+        if clean_lang.lower() == "english": return result
         return ask_groq(f"Translate to {clean_lang}. ONLY output the {clean_lang} translation. Preserve all emojis and values: {result}", f"You are a translator into {clean_lang}.")
     except Exception as e:
         return f"System Error: {str(e)}"

@@ -22,6 +22,7 @@ const translateClient = new TranslationServiceClient();
 const ttsClient = new textToSpeech.TextToSpeechClient();
 const genAI = new GoogleGenAI({ apiKey: process.env.VITE_GEMINI_API_KEY || "" });
 
+// Initialize Nodemailer Transporter
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: parseInt(process.env.SMTP_PORT || "587"),
@@ -32,11 +33,13 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Initialize Groq Clients (Multiple Keys Support)
 const groqKeys = [
   process.env.GROQ_API_KEY,
   process.env.GROQ_API_KEY_1,
   process.env.GROQ_API_KEY_2,
   process.env.GROQ_API_KEY_3,
+  process.env.FALLBACK_GROQ_API_KEY, // Fallback key
 ].filter(Boolean) as string[];
 
 let currentGroqKeyIndex = 0;
@@ -132,6 +135,7 @@ async function startServer() {
     }
   });
 
+  // API Route for Batch Translation (to make code smaller in frontend)
   app.post("/api/translate-batch", async (req, res) => {
     try {
       const { texts, targetLanguageCode } = req.body;
@@ -223,6 +227,7 @@ async function startServer() {
     }
   });
 
+  // API Route for AI Chat (Python Backend Primary for Agri Intelligence)
   app.post("/api/chat", async (req, res) => {
     try {
       const { query, history = [], language = 'English' } = req.body;
@@ -260,7 +265,7 @@ async function startServer() {
       const groq = getGroqClient();
       if (!groq) throw new Error("No Groq client available");
 
-      const systemPrompt = `You are KhetSaathiAI, a strict multilingual agricultural assistant.
+      const systemPrompt = `You are KhetSaathiAi, a strict multilingual agricultural assistant.
       
 STRICT LANGUAGE RULE:
 Always respond ONLY in ${currentLang}.
@@ -298,6 +303,7 @@ Farmer's query: ${query}`;
     }
   });
 
+  // Proxy for Agricultural Modules (Forward to Python Backend on port 8000)
   const agriRoutes = ["/api/recommendation", "/api/rotation", "/api/mandi", "/api/disease", "/api/weather"];
 
   agriRoutes.forEach(route => {
@@ -407,14 +413,14 @@ Farmer's query: ${query}`;
 
       // 2. Send email via SMTP
       const mailOptions = {
-        from: `"KhetSaathiAI" <${process.env.SMTP_USER}>`,
+        from: `"KhetSaathiAi" <${process.env.SMTP_USER}>`,
         to: email,
-        subject: "Reset Your Password – KhetSaathiAI",
-        text: `Hello,\n\nWe received a request to reset your password for your KhetSaathiAI account.\n\nClick the link below to reset your password:\n\n${resetLink}\n\nIf you did not request this, please ignore this email.\n\nThanks,\nTeam KhetSaathiAI`,
+        subject: "Reset Your Password – KhetSaathiAi",
+        text: `Hello,\n\nWe received a request to reset your password for your KhetSaathiAi account.\n\nClick the link below to reset your password:\n\n${resetLink}\n\nIf you did not request this, please ignore this email.\n\nThanks,\nTeam KhetSaathiAi`,
         html: `
           <div style="font-family: sans-serif; padding: 20px; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #10b981;">Hello,</h2>
-            <p>We received a request to reset your password for your KhetSaathiAI account.</p>
+            <p>We received a request to reset your password for your KhetSaathiAi account.</p>
             <p>Click the button below to reset your password:</p>
             <div style="text-align: center; margin: 30px 0;">
               <a href="${resetLink}" style="background-color: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Reset Password</a>
@@ -422,13 +428,13 @@ Farmer's query: ${query}`;
             <p>If the button doesn't work, you can also copy and paste this link into your browser:</p>
             <p style="word-break: break-all; color: #666; font-size: 12px;">${resetLink}</p>
             <p>If you did not request this, please ignore this email.</p>
-            <p style="margin-top: 30px;">Thanks,<br><strong>Team KhetSaathiAI</strong></p>
+            <p style="margin-top: 30px;">Thanks,<br><strong>Team KhetSaathiAi</strong></p>
           </div>
         `,
       };
 
       if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-        console.log(`[SMTP SIMULATION] To: ${email}, Subject: Reset Your Password – KhetSaathiAI`);
+        console.log(`[SMTP SIMULATION] To: ${email}, Subject: Reset Your Password – KhetSaathiAi`);
         console.log(`[SMTP SIMULATION] Link: ${resetLink}`);
         return res.json({ success: true, message: "Email simulation successful (Missing SMTP credentials)" });
       }

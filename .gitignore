@@ -8,6 +8,7 @@ frontend/coverage/
 frontend/*.log
 frontend/.env*
 !frontend/.env.example
+frontend/firebase-applet-config.json
 
 # Backend
 backend/__pycache__/
@@ -16,7 +17,7 @@ backend/*$py.class
 backend/.env*
 !backend/.env.example
 backend/temp_uploads/
-backend/venv/
+backend/.venv/
 backend/env/
 
 # OS files

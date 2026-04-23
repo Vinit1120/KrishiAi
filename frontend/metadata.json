@@ -1,0 +1,8 @@
+{
+  "name": "KhetSaathiAI",
+  "description": "A Farming Assistant chatbot platform designed to address farmer literacy issues and language barriers.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}

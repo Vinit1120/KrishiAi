@@ -24,7 +24,7 @@ export default function Footer({ language, isDarkMode }: FooterProps) {
               <div className={`w-8 h-8 rounded-lg overflow-hidden shadow-lg border ${isDarkMode ? 'border-white/20' : 'border-slate-200'}`}>
                 <img 
                   src="/logo.png" 
-                  alt="KhetSaathiAI Logo" 
+                  alt="KhetSaathiAi Logo" 
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -83,7 +83,7 @@ export default function Footer({ language, isDarkMode }: FooterProps) {
         </div>
 
         <div className={`border-t pt-8 text-center text-sm transition-all duration-300 ${isDarkMode ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-400'}`}>
-          <p>&copy; {new Date().getFullYear()} KhetSaathiAI. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} KhetSaathiAi. All rights reserved.</p>
         </div>
       </div>
 

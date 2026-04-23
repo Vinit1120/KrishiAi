@@ -287,11 +287,6 @@ export default function CompactDashboard() {
     if (file && file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setSelectedImage(url);
-      // Focus input after selection
-      setTimeout(() => {
-        const input = document.querySelector('.chat-input') as HTMLInputElement;
-        if (input) input.focus();
-      }, 100);
     }
   };
 
@@ -347,7 +342,8 @@ export default function CompactDashboard() {
           {services.map((service) => (
             <div 
               key={service.id} 
-              className="service-card cursor-default"
+              className="service-card"
+              onClick={() => handleCardClick(service)}
             >
               <div className="service-icon">{service.icon}</div>
               <h3>{service.title}</h3>

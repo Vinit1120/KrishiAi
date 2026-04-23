@@ -35,7 +35,7 @@ from src.mandi_price.crop_price_prediction import get_mandi_price_report
 from src.disease_and_fertilizer.disease_and_fertilizer import get_plant_health_report
 from src.ai_router import ask_groq
 
-app = FastAPI(title="KhetSaathiAI Backend API")
+app = FastAPI(title="KrishiAi Backend API")
 
 # Enable CORS for frontend integration
 app.add_middleware(
@@ -51,7 +51,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @app.get("/")
 async def root():
-    return {"message": "KhetSaathiAI Backend API is running"}
+    return {"message": "KrishiAi Backend API is running"}
 
 @app.post("/api/translate")
 async def translate(data: dict):
@@ -127,13 +127,11 @@ async def chat_json(data: ChatRequest):
 async def chat(
     query: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
-    data: Optional[str] = Form(None),
-    language: Optional[str] = Form(None)
+    data: Optional[str] = Form(None) # For JSON in Form
 ):
     # Handle JSON if provided in body or form
     query_text = query
     history = []
-    lang = language or "English"
     
     if data:
         try:
@@ -146,24 +144,17 @@ async def chat(
 
     image_path = None
     if image:
-        try:
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            # Use timestamp to ensure uniqueness and prevent caching issues
-            timestamp = int(time.time() * 1000)
-            unique_filename = f"upload_{timestamp}_{image.filename}"
-            image_path = os.path.join(UPLOAD_DIR, unique_filename)
-            with open(image_path, "wb") as buffer:
-                shutil.copyfileobj(image.file, buffer)
-        except Exception as e:
-            print(f"File Save Error: {e}")
-            return {"response": "Error: Could not save the uploaded image."}
+        image_path = os.path.join(UPLOAD_DIR, image.filename)
+        with open(image_path, "wb") as buffer:
+            shutil.copyfileobj(image.file, buffer)
     
     try:
-        # Check if language is provided in JSON data as fallback
+        # If still no query, check if it's a raw JSON request
+        lang = "English"
         if data:
             try:
                 json_data = json.loads(data)
-                lang = json_data.get("language", lang)
+                lang = json_data.get("language", "English")
             except:
                 pass
         
@@ -230,4 +221,4 @@ async def disease_detection(
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000, workers=1)
+    uvicorn.run(app, host="0.0.0.0", port=8000)

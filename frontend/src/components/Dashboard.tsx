@@ -360,7 +360,7 @@ export default function Dashboard({ isDarkMode, toggleDarkMode, user, language, 
         };
         const currentLangFull = langMap[language] || 'ENGLISH';
 
-        const systemPrompt = `You are KhetSaathiAI, a professional agricultural expert. 
+        const systemPrompt = `You are KhetSaathiAi, a professional agricultural expert. 
 REPLY STRICTLY in ${currentLangFull}. Avoid any other language.
 BE CONCISE and provide DIRECT answers to help the farmer immediately.
 

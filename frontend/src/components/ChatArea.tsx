@@ -61,7 +61,6 @@ export default function ChatArea({
   const [showOptions, setShowOptions] = useState(false);
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   // Webcam States
@@ -181,11 +180,6 @@ export default function ChatArea({
     setSelectedImages(prev => [...prev, ...newImageUrls]);
     setShowOptions(false);
     
-    // Focus textarea after selection
-    setTimeout(() => {
-      textareaRef.current?.focus();
-    }, 100);
-    
     // Reset input values so the same file can be selected again if needed
     if (galleryInputRef.current) galleryInputRef.current.value = '';
   };
@@ -233,10 +227,6 @@ export default function ChatArea({
       
       setSelectedImages(prev => [...prev, imageUrl]);
       stopWebcam();
-      // Focus textarea after capture
-      setTimeout(() => {
-        textareaRef.current?.focus();
-      }, 100);
     } else {
       if (onShowError) onShowError(getTranslation(language, 'captureError'));
       stopWebcam();
@@ -713,7 +703,6 @@ export default function ChatArea({
 
           {/* Text Input */}
           <textarea
-             ref={textareaRef}
              value={inputValue}
              onChange={(e) => setInputValue(e.target.value)}
              onPaste={handlePaste}

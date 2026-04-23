@@ -480,7 +480,7 @@ export default function Login({ isDarkMode, toggleDarkMode, language, setLanguag
           <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-3xl mb-6 shadow-xl shadow-emerald-500/20 border border-white/20 overflow-hidden">
             <img
               src="/logo.png"
-              alt="KhetSaathiAI Logo"
+              alt="KhetSaathiAi Logo"
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />

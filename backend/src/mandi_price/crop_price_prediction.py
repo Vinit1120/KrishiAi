@@ -126,10 +126,12 @@ def get_mandi_price_report(state: str, district: str, commodity: str) -> str:
 
     report = [
         f"🌾 *{commodity.capitalize()} Market Price*",
-        f"📍 {district.capitalize()} Mandi, {state.capitalize()}",
-        f"💰 Price: ₹{int(price)} / {result['unit']}",
+        f"📍 Location: {district.capitalize()}, {state.capitalize()}",
+        f"💰 Price: ₹{price:.2f} / {result['unit']}",
+        f"✅ Confidence: {rel}",
+        f"📝 {fallback if fallback else 'Accurate match found.'}",
         "",
-        "This is today's estimated market rate."
+        f"📅 Date: {timestamp}"
     ]
     
     return "\n".join(report)

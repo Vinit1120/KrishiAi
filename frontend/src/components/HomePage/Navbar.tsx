@@ -27,7 +27,7 @@ export default function Navbar({
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-lg border border-slate-200 dark:border-white/20">
               <img 
                 src="/logo.png" 
-                alt="KhetSaathiAI Logo" 
+                alt="KhetSaathiAi Logo" 
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
               />

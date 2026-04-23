@@ -19,43 +19,31 @@ MODEL_PATH = os.path.join(BASE_DIR, "models", "cnn", "plant_disease_model.h5")
 INDICES_PATH = os.path.join(BASE_DIR, "models", "mappings", "class_indices.joblib")
 CSV_PATH = os.path.join(BASE_DIR, "data", "disease_and_fertilizer", "disease_solutions.csv")
 
-# Global variables to store the loaded model and indices
-model = None
-idx_to_class = {}
-validation_df = pd.DataFrame()
-
-def _initialize_assets():
-    """Lazy initialization of model and data to save memory."""
-    global model, idx_to_class, validation_df
-    
-    if model is not None:
-        return True
-
-    try:
-        if os.path.exists(MODEL_PATH):
-            model = load_model(MODEL_PATH, compile=False)
+# --- MODEL & DATA INITIALIZATION ---
+try:
+    # Model and class indices are global for performance
+    if os.path.exists(MODEL_PATH):
+        model = load_model(MODEL_PATH, compile=False)
+    else:
+        model = None
         
-        if os.path.exists(INDICES_PATH):
-            class_indices = joblib.load(INDICES_PATH)
-            idx_to_class = {v: k for k, v in class_indices.items()}
+    if os.path.exists(INDICES_PATH):
+        class_indices = joblib.load(INDICES_PATH)
+        idx_to_class = {v: k for k, v in class_indices.items()}
+    else:
+        idx_to_class = {}
 
-        if os.path.exists(CSV_PATH):
-            try:
-                # Load the CSV with TAB separator
-                v_df = pd.read_csv(CSV_PATH, sep='\t')
-                v_df = v_df.astype(str).apply(lambda col: col.str.strip().str.lower())
-                v_df["cnn_predicted_label"] = v_df["cnn_predicted_label"].apply(
-                    lambda x: re.sub(r"[()]", "", x.replace("___", "_").replace("__", "_")).lower().strip()
-                )
-                validation_df = v_df
-            except Exception as e:
-                print(f"Error loading disease CSV: {e}")
-                # Fallback to empty DF if file is corrupted
-                validation_df = pd.DataFrame(columns=["cnn_predicted_label", "normalized_crop", "normalized_disease", "natural_solution", "artificial_solution"])
-        return True
-    except Exception as e:
-        print(f"Lazy Load Error: {str(e)}")
-        return False
+    if os.path.exists(CSV_PATH):
+        validation_df = pd.read_csv(CSV_PATH)
+        validation_df = validation_df.astype(str).apply(lambda col: col.str.strip().str.lower())
+        validation_df["cnn_predicted_label"] = validation_df["cnn_predicted_label"].apply(
+            lambda x: re.sub(r"[()]", "", x.replace("___", "_").replace("__", "_")).lower().strip()
+        )
+    else:
+        validation_df = pd.DataFrame()
+
+except Exception as e:
+    print(f"Initialization Warning: {str(e)}")
 
 # --- UTILITIES ---
 
@@ -66,65 +54,44 @@ def clean_cnn_label(label: str) -> str:
     return label.lower().strip()
 
 def is_blurry(frame) -> bool:
-    """Evaluate image focus using Laplacian variance. More lenient threshold for mobile photos."""
+    """Evaluate image focus using Laplacian variance."""
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     variance = cv2.Laplacian(gray, cv2.CV_64F).var()
-    return variance < 15.0
+    return variance < 100.0
 
 def is_crop_image(frame) -> bool:
     """Validate if the image contains green or brown crop-like pixels."""
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-    # Expanded HSV to include yellowing/sick leaves (Hue 20-90)
-    mask_green = cv2.inRange(hsv, np.array([20, 30, 40]), np.array([90, 255, 255]))
-    mask_brown = cv2.inRange(hsv, np.array([10, 40, 20]), np.array([25, 255, 180]))
+    mask_green = cv2.inRange(hsv, np.array([30, 50, 50]), np.array([90, 255, 255]))
+    mask_brown = cv2.inRange(hsv, np.array([10, 70, 30]), np.array([20, 255, 150]))
     combined_mask = cv2.bitwise_or(mask_green, mask_brown)
     
     total_pixels = frame.shape[0] * frame.shape[1]
     crop_pixels = cv2.countNonZero(combined_mask)
-    
-    # Texture Check: Real leaves have veins/texture (Laplacian variance)
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    variance = cv2.Laplacian(gray, cv2.CV_64F).var()
-    
-    # Natural leaves usually have variance between 30 and 1000
-    is_textured = 30 < variance < 1000
-    is_greenish = (crop_pixels / total_pixels) >= 0.15
-    
-    return is_greenish and is_textured
+    return (crop_pixels / total_pixels) >= 0.15
 
 # --- INFERENCE ENGINE ---
 
 def predict_frame(frame, is_verified_crop: bool = False) -> str:
     """Runs CNN prediction on a single OpenCV frame."""
-    _initialize_assets()
     if model is None:
         return "Core Error: Disease detection model not loaded."
 
-    # Preprocessing: Convert BGR to RGB (AI model expects RGB)
-    rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    img = cv2.resize(rgb_frame, (224, 224))
+    # Preprocessing
+    img = cv2.resize(frame, (224, 224))
     img_array = image.img_to_array(img) / 255.0
     img_array = np.expand_dims(img_array, axis=0)
 
-    # Core Prediction
+    # Core Prediction (Strictly unchanged)
     prediction = model.predict(img_array, verbose=0)
     predicted_class_idx = int(np.argmax(prediction))
     confidence = float(np.max(prediction)) * 100
     predicted_class_name = idx_to_class.get(predicted_class_idx, "Unknown")
 
-    # TERMINAL LOGS
-    print(f"\n--- AI Diagnosis Report ---")
-    print(f"Prediction: {predicted_class_name} | Confidence: {confidence:.2f}%")
-    print(f"Foliage Match: {is_verified_crop}")
-
-    # STRICT Threshold (65%): Better to reject than to give wrong advice
-    threshold = 65.0
-    
-    if confidence < threshold or predicted_class_name == "Unknown":
-        print(f"STATUS: REJECTED (Confidence {confidence:.2f}% < {threshold}%)")
-        return f"Rejected: Confidence too low ({confidence:.2f}%). Please provide a clearer crop leaf photo."
-    
-    print(f"STATUS: ACCEPTED")
+    # Dynamic thresholding
+    threshold = 45.0 if is_verified_crop else 60.0
+    if confidence < threshold:
+        return f"Prediction Rejected: Confidence too low ({confidence:.2f}%). Please provide a clearer crop image."
 
     cnn_label_clean = clean_cnn_label(predicted_class_name)
     row = validation_df[validation_df["cnn_predicted_label"] == cnn_label_clean]

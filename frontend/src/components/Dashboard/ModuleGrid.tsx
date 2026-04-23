@@ -94,10 +94,11 @@ export default function ModuleGrid({ onSelectModule, onSelectSuggestion, languag
             {MODULES.map((module, index) => (
               <motion.div
                 key={module.id}
+                onClick={() => onSelectModule(module.id, module.title)}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05, duration: 0.3 }}
-                className={`group cursor-default flex flex-col items-start p-8 bg-white dark:bg-slate-800/50 backdrop-blur-sm rounded-[2rem] border-2 border-transparent shadow-sm hover:border-emerald-500/30 hover:shadow-xl transition-all duration-300 text-left relative overflow-hidden`}
+                className={`group cursor-pointer flex flex-col items-start p-8 bg-white dark:bg-slate-800/50 backdrop-blur-sm rounded-[2rem] border-2 border-transparent shadow-sm hover:border-emerald-500/30 hover:shadow-xl transition-all duration-300 text-left relative overflow-hidden`}
                 style={{
                   background: `linear-gradient(135deg, ${module.bgLight.replace('bg-', '').replace('-50', '')}20, ${module.bgDark.replace('dark:bg-', '').replace('/20', '')}10)`,
                 }}

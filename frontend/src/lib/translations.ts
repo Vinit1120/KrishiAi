@@ -1,5 +1,6 @@
 /**
  * Translation System using Backend API
+ * No more hardcoded translations - everything is dynamic!
  */
 
 // Base English translations (cache)
@@ -234,7 +235,7 @@ export const baseTranslations: Record<string, string> = {
   // Voice & AI
   voiceAssistantTitle: 'KhetSathi Mitra Voice Assistant',
   farmerFallback: 'FARMER',
-  moduleIntro: 'Namaste! I am your KhetSaathiAI assistant. I am ready to help you with **{module}**. Please describe your query or upload an image if needed.',
+  moduleIntro: 'Namaste! I am your KhetSaathiAI assistant. I am ready to help you with **{module}**. Please describe your query or upload an image if needed. (Note: ML models integration is in progress).',
   imageUploadedMsg: 'I have uploaded an image for analysis.',
 
   // Placeholders
@@ -290,7 +291,7 @@ export const baseTranslations: Record<string, string> = {
   cooldownPrefix: 'Wait',
   cooldownSuffix: 's before next attempt.',
   resetPasswordBtn: 'Reset Password',
-  mitraTitle: 'KhetSaathiAI Mitra',
+  mitraTitle: 'KhetSaathiAi Mitra',
   online: 'Online',
 
   // Password Validation
@@ -307,7 +308,7 @@ export const baseTranslations: Record<string, string> = {
   cameraError: 'Camera access denied or no camera found.',
   captureError: 'Failed to capture image. Please try again.',
   clearImageInstruction: 'Please provide a clear image of the crop or leaf for accurate AI analysis.',
-  analysisFindings: 'Based on the data provided, here are the initial findings.',
+  analysisFindings: 'Based on the data provided, here are the initial findings. (Note: This is a UI prototype, real ML integration will follow.)',
   featureComingSoonFull: 'We are currently designing the specialized UI for this feature. In the meantime, you can use the AI Chatbot for assistance.',
 
   // Profile & Account

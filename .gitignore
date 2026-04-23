@@ -1,0 +1,30 @@
+# Combined GitIgnore for KhetSaathiAI
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/coverage/
+frontend/*.log
+frontend/.env*
+!frontend/.env.example
+
+# Backend
+backend/__pycache__/
+backend/*.py[cod]
+backend/*$py.class
+backend/.env*
+!backend/.env.example
+backend/temp_uploads/
+backend/venv/
+backend/env/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Root Env
+.env
+.env.local
+.env.*.local
+!.env.example

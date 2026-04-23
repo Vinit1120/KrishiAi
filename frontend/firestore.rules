@@ -1,0 +1,74 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: userId (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, must match Auth UID)
+//   - email: string (required, format: email)
+//   - displayName: string (optional)
+//   - photoURL: string (optional, URL)
+//   - role: string (required, enum: ["user", "admin"])
+//   - mobile: string (optional)
+//   - dob: string (optional)
+//   - village: string (optional)
+//   - district: string (optional)
+//   - state: string (optional)
+//   - pinCode: string (optional)
+//   - savedPassword: string (optional, requested by user)
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "vmmenaria2004@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['user', 'admin'] &&
+             (data.role == 'user' || isAdmin()); // Only admins can grant admin role
+    }
+    
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if true; 
+      allow list: if true; 
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+      allow delete: if isOwner(userId) || isAdmin();
+      
+      match /chats/{chatId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+    }
+  }
+}

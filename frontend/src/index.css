@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-agri-green-50: #f0fdf4;
+  --color-agri-green-100: #dcfce7;
+  --color-agri-green-200: #bbf7d0;
+  --color-agri-green-300: #86efac;
+  --color-agri-green-400: #4ade80;
+  --color-agri-green-500: #22c55e;
+  --color-agri-green-600: #16a34a;
+  --color-agri-green-700: #15803d;
+  --color-agri-green-800: #166534;
+  --color-agri-green-900: #14532d;
+  --color-agri-green-950: #052e16;
+}
+
+@layer base {
+  .agri-pattern {
+    background-image: url("https://www.transparenttextures.com/patterns/cubes.png");
+  }
+}

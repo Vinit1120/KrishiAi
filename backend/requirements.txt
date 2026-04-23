@@ -1,0 +1,13 @@
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+joblib
+requests
+opencv-python
+tensorflow
+python-dotenv
+fastapi
+uvicorn
+python-multipart
